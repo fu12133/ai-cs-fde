@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FDE M5 Actor & Decision Gate Model",
+  "type": "object",
+  "required": ["actors", "decision_gates"],
+  "properties": {
+    "actors": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["role_code", "role_name", "actor_type", "allowed_tools", "requires_certified_employee_id"],
+        "properties": {
+          "role_code": { "type": "string", "pattern": "^[A-Z_]+$" },
+          "role_name": { "type": "string" },
+          "actor_type": { "type": "string", "enum": ["external_user", "ai_agent", "certified_human"] },
+          "allowed_tools": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "requires_certified_employee_id": { "type": "boolean" }
+        }
+      }
+    },
+    "decision_gates": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["gate_id", "gate_name", "trigger_condition", "approver_role_code", "ai_prep_ratio", "human_final_authority", "blocked_status"],
+        "properties": {
+          "gate_id": { "type": "string", "pattern": "^DG-[0-9]{3}$" },
+          "gate_name": { "type": "string" },
+          "trigger_condition": { "type": "string" },
+          "approver_role_code": { "type": "string" },
+          "ai_prep_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+          "human_final_authority": { "type": "boolean", "const": true },
+          "blocked_status": { "type": "string", "const": "STATUS_PENDING_APPROVAL" }
+        }
+      }
+    }
+  }
+}

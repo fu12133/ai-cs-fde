@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FDE Discovery Brief & Fact-Assumption Matrix",
+  "type": "object",
+  "required": ["discovery_brief"],
+  "properties": {
+    "discovery_brief": {
+      "type": "object",
+      "required": ["enterprise_context", "fact_assumption_matrix"],
+      "properties": {
+        "enterprise_context": {
+          "type": "object",
+          "required": ["daily_inquiries", "human_agents", "core_categories", "as_is_handling_time_seconds"],
+          "properties": {
+            "daily_inquiries": { "type": "integer", "minimum": 1 },
+            "human_agents": { "type": "integer", "minimum": 1 },
+            "core_categories": {
+              "type": "array",
+              "minItems": 3,
+              "items": { "type": "string" }
+            },
+            "as_is_handling_time_seconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "fact_assumption_matrix": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["item_id", "statement", "type", "evidence_locator", "verification_status", "owner"],
+            "properties": {
+              "item_id": { "type": "string", "pattern": "^FA-[0-9]{3}$" },
+              "statement": { "type": "string", "minLength": 5 },
+              "type": { "type": "string", "enum": ["fact", "assumption", "unknown"] },
+              "evidence_locator": { "type": "string", "minLength": 5 },
+              "verification_status": { "type": "string", "enum": ["confirmed", "pending_verification", "refuted"] },
+              "owner": { "type": "string", "minLength": 2 },
+              "verification_plan": { "type": "string" }
+            },
+            "if": {
+              "properties": { "type": { "enum": ["assumption", "unknown"] } }
+            },
+            "then": {
+              "required": ["verification_plan"],
+              "properties": {
+                "verification_plan": { "type": "string", "minLength": 5 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FDE M1 Core Domain Object & FSM Model",
+  "type": "object",
+  "required": ["aggregate_roots"],
+  "properties": {
+    "aggregate_roots": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "root_entity_id", "invariants", "scalar_references", "attributes"],
+        "properties": {
+          "name": { "type": "string", "minLength": 2 },
+          "description": { "type": "string", "minLength": 5 },
+          "root_entity_id": { "type": "string", "minLength": 2 },
+          "invariants": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 5 }
+          },
+          "scalar_references": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": ["string", "string?", "integer", "integer?"]
+            }
+          },
+          "attributes": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "string" }
+          },
+          "state_machine": {
+            "type": "object",
+            "required": ["initial_status", "states", "transitions"],
+            "properties": {
+              "initial_status": { "type": "string" },
+              "states": {
+                "type": "array",
+                "minItems": 2,
+                "items": { "type": "string" }
+              },
+              "transitions": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["from", "to", "trigger", "allowed_tools"],
+                  "properties": {
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "trigger": { "type": "string" },
+                    "allowed_tools": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
