@@ -1,0 +1,11 @@
+# Day 3 空白交付模板：8 个受控工具的链路分类、后端校验与 syncTriggers
+behaviors:
+  - tool_name: "get_order_detail"
+    data_link: "business_api_read"
+    target_aggregate: "Order"
+    operation_type: "read"
+    backend_guards:
+      - "[填写：如 校验 order.customer_id == session.customer_id]"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "customer_id", "order_id", "outcome"]
+  # TODO(Day3): 补全其余 7 个工具规格

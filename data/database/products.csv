@@ -1,0 +1,51 @@
+product_id,name,category_id,price_cents,is_customized,is_perishable,status
+PROD-0001,CloudPods Pro 无线降噪耳机,CAT_ELECTRONICS,159900,false,false,active
+PROD-0002,经典羊毛双面呢大衣,CAT_APPAREL,89900,false,false,active
+PROD-0003,舒柔无痕纯棉内衣套装,CAT_UNDERWEAR,19900,false,false,active
+PROD-0004,智利进口车厘子礼盒 2kg,CAT_FRESH,29900,false,true,active
+PROD-0005,激光刻字定制保温杯,CAT_HOME,15900,true,false,active
+PROD-0006,AeroSound Lite 蓝牙耳机,CAT_ELECTRONICS,39900,false,false,active
+PROD-0007,机械键盘 V7,CAT_HOME,9900,false,false,active
+PROD-0008,智能台灯 V8,CAT_BEAUTY,29900,false,false,active
+PROD-0009,羊绒围巾 V9,CAT_SPORTS,49900,false,false,active
+PROD-0010,不锈钢电水壶 V10,CAT_ELECTRONICS,69900,false,false,active
+PROD-0011,运动蓝牙手环 V11,CAT_APPAREL,19900,false,false,active
+PROD-0012,保湿精华液 V12,CAT_HOME,9900,false,false,active
+PROD-0013,便携咖啡机 V13,CAT_BEAUTY,69900,false,false,active
+PROD-0014,防晒风衣 V14,CAT_SPORTS,49900,false,false,active
+PROD-0015,机械键盘 V15,CAT_ELECTRONICS,19900,false,false,active
+PROD-0016,智能台灯 V16,CAT_APPAREL,129900,false,false,active
+PROD-0017,羊绒围巾 V17,CAT_HOME,49900,false,false,active
+PROD-0018,不锈钢电水壶 V18,CAT_BEAUTY,9900,false,false,active
+PROD-0019,运动蓝牙手环 V19,CAT_SPORTS,29900,false,false,active
+PROD-0020,保湿精华液 V20,CAT_ELECTRONICS,69900,false,false,active
+PROD-0021,便携咖啡机 V21,CAT_APPAREL,49900,false,false,active
+PROD-0022,防晒风衣 V22,CAT_HOME,9900,false,false,active
+PROD-0023,机械键盘 V23,CAT_BEAUTY,69900,false,false,active
+PROD-0024,智能台灯 V24,CAT_SPORTS,129900,false,false,active
+PROD-0025,羊绒围巾 V25,CAT_ELECTRONICS,29900,false,false,active
+PROD-0026,不锈钢电水壶 V26,CAT_APPAREL,129900,false,false,active
+PROD-0027,运动蓝牙手环 V27,CAT_HOME,129900,false,false,active
+PROD-0028,保湿精华液 V28,CAT_BEAUTY,9900,false,false,active
+PROD-0029,便携咖啡机 V29,CAT_SPORTS,9900,false,false,active
+PROD-0030,防晒风衣 V30,CAT_ELECTRONICS,69900,false,false,active
+PROD-0031,机械键盘 V31,CAT_APPAREL,29900,false,false,active
+PROD-0032,智能台灯 V32,CAT_HOME,129900,false,false,active
+PROD-0033,羊绒围巾 V33,CAT_BEAUTY,129900,false,false,active
+PROD-0034,不锈钢电水壶 V34,CAT_SPORTS,69900,false,false,active
+PROD-0035,运动蓝牙手环 V35,CAT_ELECTRONICS,19900,false,false,active
+PROD-0036,保湿精华液 V36,CAT_APPAREL,69900,false,false,active
+PROD-0037,便携咖啡机 V37,CAT_HOME,9900,false,false,active
+PROD-0038,防晒风衣 V38,CAT_BEAUTY,19900,false,false,active
+PROD-0039,机械键盘 V39,CAT_SPORTS,29900,false,false,active
+PROD-0040,智能台灯 V40,CAT_ELECTRONICS,49900,false,false,active
+PROD-0041,羊绒围巾 V41,CAT_APPAREL,129900,false,false,active
+PROD-0042,不锈钢电水壶 V42,CAT_HOME,29900,false,false,active
+PROD-0043,运动蓝牙手环 V43,CAT_BEAUTY,19900,false,false,active
+PROD-0044,保湿精华液 V44,CAT_SPORTS,29900,false,false,active
+PROD-0045,便携咖啡机 V45,CAT_ELECTRONICS,29900,false,false,active
+PROD-0046,防晒风衣 V46,CAT_APPAREL,129900,false,false,active
+PROD-0047,机械键盘 V47,CAT_HOME,29900,false,false,active
+PROD-0048,智能台灯 V48,,69900,false,false,active
+PROD-0049,羊绒围巾 V49,,29900,false,false,active
+PROD-0050,不锈钢电水壶 V50,,9900,false,false,active

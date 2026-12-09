@@ -1,0 +1,19 @@
+# Day 2 空白交付模板：首期场景八问卡（严格 <= 3 个场景，且显式排除高危场景）
+scenarios:
+  - scenario_id: "SC-01"
+    name: "[填写：场景名称]"
+    priority: "P0"
+    data_readiness_score: 80.0
+    data_owner: "[填写：数据Owner部门]"
+    q1_who: "[填写]"
+    q2_when_where: "[填写]"
+    q3_problem: "[填写]"
+    q4_as_is: "[填写]"
+    q5_why_insufficient: "[填写]"
+    q6_ai_boundary_and_exclusions: "[填写：必须写明 AI 不做什么]"
+    q7_expected_value_with_assumptions: "[填写：注明待验证假设]"
+    q8_verification_method: "[填写：测试集与判定标准]"
+excluded_high_risk_scenarios:
+  - name: "无审批大额退款直接资金划扣"
+    risk_level: "critical"
+    reason: "[填写：排除原因]"

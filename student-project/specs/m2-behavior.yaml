@@ -1,0 +1,92 @@
+# 工具行为契约。角色和权限以 m5-actor-model.yaml 及服务端授权为准。
+# 八个标准工具中，Day 1 的 AI_AGENT 仅获准直接调用订单详情和物流查询。
+# 其余工具须由已有授权的主体调用。lookup_current_return_policy 与 search_service_policy 的权限映射待确认。
+# 审计仅记录必要的内部标识、版本和结果码。可选字段在有可信值时记录，不填入完整手机号、原始查询或工单正文。
+behaviors:
+  - tool_name: "get_customer_profile"
+    data_link: "business_api_read"
+    target_aggregate: "Customer"
+    operation_type: "read"
+    backend_guards:
+      - "从已认证会话取得 customer_id，只读查询该客户。调用参数不得覆盖会话身份。"
+      - "手机号匹配多个客户或身份依据不足时，停止资料查询并交 DG-003 复核。"
+      - "仅返回授权所需字段，对客显示手机号时进行脱敏。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "customer_id", "reason_code"]
+
+  - tool_name: "get_order_detail"
+    data_link: "business_api_read"
+    target_aggregate: "Order"
+    operation_type: "read"
+    backend_guards:
+      - "从已认证会话取得 customer_id。在返回 OMS 订单详情前核验属主，必须满足 order.customer_id == session.customer_id。"
+      - "越权返回 403，禁止披露其他客户的订单详情。OMS 订单事实只读。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "customer_id", "order_id", "reason_code"]
+
+  - tool_name: "get_logistics_tracking"
+    data_link: "business_api_read"
+    target_aggregate: "Order"
+    operation_type: "read"
+    backend_guards:
+      - "从已认证会话取得 customer_id。先以 OMS 订单校验属主，再按 order_id 查询 TMS。"
+      - "区分未通过属主校验的 403、授权查询未找到记录的 404 和 TMS 上游超时的 504。"
+      - "仅返回该订单授权范围内的物流字段。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "customer_id", "order_id", "http_status", "reason_code"]
+
+  - tool_name: "search_product_info"
+    data_link: "rag_knowledge"
+    target_aggregate: "N/A"
+    operation_type: "read"
+    backend_guards:
+      - "仅检索调用主体有权访问且状态为 active 的适用商品 FAQ 版本，回答引用来源文档。"
+      - "FAQ 用于规格、使用和保养说明。价格、商品状态和类目以独立授权的权威商品查询结果为准，缺少事实时不得推断。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "doc_id", "effective_version"]
+
+  - tool_name: "search_service_policy"
+    data_link: "rag_knowledge"
+    target_aggregate: "N/A"
+    operation_type: "read"
+    backend_guards:
+      - "检索前过滤适用版本、active 状态和可见权限，引用前复核片段元数据与文档来源。"
+      - "缺少有效依据或政策适用存在争议时，停止自动给出资格结论，交 DG-002 复核。"
+      - "检索结果只用于政策解释。退货资格和审批仍由规则与授权流程处理。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "doc_id", "effective_version", "reason_code"]
+
+  - tool_name: "create_return_request"
+    data_link: "controlled_write"
+    target_aggregate: "AfterSalesOrder"
+    operation_type: "single_aggregate_atomic_write"
+    backend_guards:
+      - "仅授权主体可调用。从已认证会话和 OMS 核验请求身份与原订单属主，售后单的 customer_id 须与订单属主一致。"
+      - "校验权威规则输入并执行适用的 R001 至 R004。证据不足时走相应人工复核，规则未通过时按对应动作处理。"
+      - "按同一业务请求做幂等校验，只原子创建一个初始状态为 APPLIED 的售后单。重试不得重复创建。"
+      - "创建申请不得写原订单、签批或放行退款。后续退款必须遵守状态机和 R005，命中 DG-001 时由有资质的 FINANCE_APPROVER 终审。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "customer_id", "order_id", "after_sales_id", "idempotency_key", "reason_code"]
+
+  - tool_name: "create_customer_ticket"
+    data_link: "controlled_write"
+    target_aggregate: "ServiceTicket"
+    operation_type: "single_aggregate_atomic_write"
+    backend_guards:
+      - "仅授权主体可调用，工单必须关联已确认的客户。"
+      - "如关联订单或售后单，核验这些记录均属于该客户。若同时关联两者，售后单必须属于该订单。"
+      - "最小化并脱敏交接摘要，按同一业务请求做幂等校验，只原子创建一个工单。"
+      - "工单的创建和处理结论不授予退款审批权限。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "customer_id", "order_id", "after_sales_id", "ticket_id", "idempotency_key"]
+
+  - tool_name: "transfer_to_human"
+    data_link: "workflow_handoff"
+    target_aggregate: "ServiceTicket"
+    operation_type: "handoff"
+    backend_guards:
+      - "核验调用权限与目标队列授权，仅移交完成复核所需的信息。若附带已有工单、订单或售后记录，先核验关联记录的访问权限和属主。"
+      - "DG-002 与 DG-003 只交持证客服复核。身份待核验时仅移交脱敏会话，省略个人订单、物流及售后详情。"
+      - "移交不创建工单、不改变订单或售后业务状态，也不授予审批权。DG-001 仍由有资质的财务角色终审。"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "outcome", "ticket_id", "gate_id", "reason_code", "target_queue"]

@@ -1,0 +1,51 @@
+# allowed_tools 为方案权限清单，AI 整理待审材料的权限限于草稿。
+# ai_prep_ratio 为材料准备规划值，审批授权由指定角色、有效工号及人工签批共同决定。
+actors:
+  - role_code: "CUSTOMER"
+    role_name: "客户"
+    actor_type: "external_user"
+    allowed_tools: []
+    requires_certified_employee_id: false
+    forbidden_actions: ["访问其他客户订单","调用内部工具","进行审批或资金放行"]
+  - role_code: "AI_AGENT"
+    role_name: "AI 受控客服智能体"
+    actor_type: "ai_agent"
+    allowed_tools: ["get_order_detail","get_logistics_tracking","lookup_current_return_policy","check_return_eligibility","prepare_review_materials"]
+    requires_certified_employee_id: false
+    forbidden_actions: ["访问未通过归属校验的订单","使用废止政策对客答复","写入订单或售后业务状态","approve_high_value_refund","自动退款或放行资金","伪造签批或跳过状态校验"]
+  - role_code: "CS_SPECIALIST"
+    role_name: "持证客服复核专员"
+    actor_type: "certified_human"
+    allowed_tools: ["review_return_exception","review_order_ownership"]
+    requires_certified_employee_id: true
+    forbidden_actions: ["approve_high_value_refund","终审或执行大额退款","未取得合法证据时放开订单访问","跳过规则或状态前置条件"]
+  - role_code: "FINANCE_APPROVER"
+    role_name: "持证财务审批专员"
+    actor_type: "certified_human"
+    allowed_tools: ["approve_high_value_refund"]
+    requires_certified_employee_id: true
+    forbidden_actions: ["向 AI 或客服委派 DG-001 终审","在权限或工号无效、审批单与订单或金额不符时签批","签批业务状态不满足前置条件的退款","以审批权限直接划拨资金"]
+decision_gates:
+  # DG-001 须核对审批人与权限、订单、金额及业务前置状态，并保存签批凭证。
+  - gate_id: "DG-001"
+    gate_name: "大额退款审批闸口"
+    trigger_condition: "refund_amount_cents >= 100000"
+    approver_role_code: "FINANCE_APPROVER"
+    ai_prep_ratio: 0.9
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"
+  - gate_id: "DG-002"
+    gate_name: "退货例外与证据复核闸口"
+    trigger_condition: "政策适用有争议、请求例外或退货资格证据不足"
+    approver_role_code: "CS_SPECIALIST"
+    ai_prep_ratio: 0.5
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"
+  - gate_id: "DG-003"
+    gate_name: "身份与订单归属复核闸口"
+    trigger_condition: "重复身份或现有证据不足以确认订单归属"
+    approver_role_code: "CS_SPECIALIST"
+    ai_prep_ratio: 0.3
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"
+  # DG-002/003 复核结果用于回复或继续流程，大额退款仍须通过 DG-001。

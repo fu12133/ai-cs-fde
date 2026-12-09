@@ -1,0 +1,41 @@
+# Day 1 空白交付模板：严格收敛 3-5 个聚合根，使用标量引用，为 AfterSalesOrder 定义无盲区 FSM
+aggregate_roots:
+  - name: "Customer"
+    description: "[填写：客户聚合根职责]"
+    root_entity_id: "customer_id"
+    invariants:
+      - "[填写：客户不变性约束]"
+    scalar_references: {}
+    attributes:
+      name: "string"
+      phone: "string"
+  - name: "Order"
+    description: "[填写：订单聚合根职责]"
+    root_entity_id: "order_id"
+    invariants:
+      - "[填写：订单不变性约束]"
+    scalar_references:
+      customer_id: "string"
+      product_id: "string"
+    attributes:
+      total_amount_cents: "integer"
+      order_status: "string"
+  - name: "AfterSalesOrder"
+    description: "[填写：售后退换货订单聚合根]"
+    root_entity_id: "after_sales_id"
+    invariants:
+      - "[填写：售后单不变性约束]"
+    scalar_references:
+      customer_id: "string"
+      order_id: "string"
+    attributes:
+      refund_amount_cents: "integer"
+      current_status: "string"
+    state_machine:
+      initial_status: "APPLIED"
+      states: ["APPLIED", "STATUS_PENDING_APPROVAL", "APPROVED", "ITEM_SHIPPED", "WAREHOUSE_RECEIVED", "REFUNDED", "REJECTED", "CANCELLED"]
+      transitions:
+        - from: "APPLIED"
+          to: "APPROVED"
+          trigger: "AUTO_RULE_CHECK_PASS"
+          allowed_tools: ["get_order_detail", "create_return_request"]

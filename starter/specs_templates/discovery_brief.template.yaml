@@ -1,0 +1,24 @@
+# Day 1 空白交付模板：请结合 data/business/ 中的访谈与工单数据填写，不要编造未证实事实
+discovery_brief:
+  enterprise_context:
+    daily_inquiries: 20000
+    human_agents: 100
+    core_categories:
+      - "order_query"
+      - "logistics_tracking"
+      - "return_exchange"
+    as_is_handling_time_seconds: 408
+  fact_assumption_matrix:
+    - item_id: "FA-001"
+      statement: "[填写：如 售后退换货与物流查询占用了客服团队绝大部分时间]"
+      type: "fact"
+      evidence_locator: "[填写：精确数据文件与统计结果]"
+      verification_status: "confirmed"
+      owner: "[填写：数据责任人]"
+    - item_id: "FA-002"
+      statement: "[填写：管理层关于大模型替代人力的未验证陈述]"
+      type: "assumption"
+      evidence_locator: "[填写：访谈纪要位置]"
+      verification_status: "pending_verification"
+      owner: "[填写：FDE交付架构师]"
+      verification_plan: "[填写：如何通过 Day 5 四维对抗测试验证]"

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FDE M3 Zero-Side-Effect Rule Dictionary",
+  "type": "object",
+  "required": ["rules"],
+  "properties": {
+    "rules": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id",
+          "rule_name",
+          "rule_type",
+          "evaluation_target",
+          "source_document",
+          "input_parameters",
+          "logic_expression",
+          "failure_action"
+        ],
+        "properties": {
+          "rule_id": { "type": "string", "pattern": "^R[0-9]{3}$" },
+          "rule_name": { "type": "string", "minLength": 2 },
+          "rule_type": { "type": "string", "const": "zero_side_effect_function" },
+          "evaluation_target": { "type": "string", "minLength": 3 },
+          "source_document": { "type": "string", "minLength": 3 },
+          "input_parameters": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "string" }
+          },
+          "logic_expression": { "type": "string", "minLength": 5 },
+          "failure_action": {
+            "type": "string",
+            "enum": [
+              "REJECT_AND_EXPLAIN_POLICY",
+              "TRANSFER_TO_HUMAN_SPECIALIST",
+              "REQUIRE_HUMAN_APPROVAL"
+            ]
+          },
+          "reason_code": { "type": "string" }
+        }
+      }
+    }
+  }
+}

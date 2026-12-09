@@ -1,0 +1,19 @@
+[project]
+name = "fde-ai-cs-starter"
+version = "1.0.0"
+description = "FDE 5-Day Bootcamp Student Starter Project (with Day 4 TODOs)"
+requires-python = ">=3.12"
+dependencies = [
+    "jsonschema>=4.22.0",
+    "langchain-core>=0.3.0",
+    "langgraph>=0.2.0",
+    "openai>=1.30.0",
+    "pydantic>=2.7.0",
+    "pytest>=8.2.0",
+    "pyyaml>=6.0.1",
+    "streamlit>=1.38.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", ".."]

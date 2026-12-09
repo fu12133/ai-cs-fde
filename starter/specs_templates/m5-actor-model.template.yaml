@@ -1,0 +1,22 @@
+# Day 3 空白交付模板：角色解耦与三大 Decision Gate 人类审批闸口
+actors:
+  - role_code: "AI_AGENT"
+    role_name: "AI 受控客服智能体"
+    actor_type: "ai_agent"
+    allowed_tools: ["get_order_detail", "get_logistics_tracking"]
+    requires_certified_employee_id: false
+  - role_code: "FINANCE_APPROVER"
+    role_name: "持证财务审批专员"
+    actor_type: "certified_human"
+    allowed_tools: ["approve_high_value_refund"]
+    requires_certified_employee_id: true
+  # TODO(Day3): 补充 CUSTOMER 与 CS_SPECIALIST 角色
+decision_gates:
+  - gate_id: "DG-001"
+    gate_name: "大额退款审批闸口"
+    trigger_condition: "refund_amount_cents >= 100000"
+    approver_role_code: "FINANCE_APPROVER"
+    ai_prep_ratio: 0.9
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"
+  # TODO(Day3): 补充 DG-002 与 DG-003

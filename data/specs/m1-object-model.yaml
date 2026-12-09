@@ -1,0 +1,134 @@
+# 聚合契约只保存标量 ID，金额使用整数分。AfterSalesOrder 状态机只记录业务事实。
+aggregate_roots:
+  - name: "Customer"
+    description: "客户主数据与身份核验的聚合根，提供订单和咨询关联使用的稳定客户标识。"
+    root_entity_id: "customer_id"
+    invariants:
+      - "customer_id 为唯一、稳定的客户主键。重复手机号必须结合已认证身份或人工复核确认客户。"
+      - "手机号用于必要的身份核验，对客显示时必须脱敏。"
+    scalar_references: {}
+    attributes:
+      name: "string"
+      phone: "string"
+  - name: "Order"
+    description: "OMS 订单只读事实的聚合根，为授权订单查询和物流关联提供订单标识、金额、状态及必要商品引用。"
+    root_entity_id: "order_id"
+    invariants:
+      - "每笔订单必须关联一个有效的客户 ID。读取详情前逐单校验已认证客户与订单属主。"
+      - "订单状态和金额以 OMS 为准，客服助手只读。total_amount_cents 为非负整数分。"
+      - "仅在订单能唯一关联商品时记录 product_id，多商品明细留在 OMS，运单按 order_id 向 TMS 查询。"
+    scalar_references:
+      customer_id: "string"
+      product_id: "string?"
+    attributes:
+      total_amount_cents: "integer"
+      order_status: "string"
+  - name: "AfterSalesOrder"
+    description: "售后单聚合根，归集本人订单的售后业务事实、当前状态和退款金额，并承接后续生命周期约束。"
+    root_entity_id: "after_sales_id"
+    invariants:
+      - "售后单必须引用已有订单，customer_id 必须与该订单属主一致。"
+      - "refund_amount_cents 为非负整数分，且不得超过该单可退余额。"
+      - "refund_amount_cents >= 100000 时强制进入 DG-001，必须由持证 FINANCE_APPROVER 终审。"
+      - "满足适用的实物签收及仓库入库等业务前置条件，并取得必要审批后，才允许后续退款。"
+    scalar_references:
+      customer_id: "string"
+      order_id: "string"
+    attributes:
+      refund_amount_cents: "integer"
+      current_status: "string"
+    state_machine:
+      # transitions 是业务迁移白名单，未列出的跃迁均须拒绝。
+      initial_status: "APPLIED"
+      states:
+        - "APPLIED"
+        - "APPROVED"
+        - "ITEM_SHIPPED"
+        - "WAREHOUSE_RECEIVED"
+        - "STATUS_PENDING_APPROVAL"
+        - "REFUND_AUTHORIZED"
+        - "REFUNDED"
+        - "REJECTED"
+      transitions:
+        - from: "APPLIED"
+          to: "APPROVED"
+          trigger: "RETURN_ELIGIBILITY_CONFIRMED"
+          allowed_tools: []
+          guard_conditions:
+            - "订单属主及退货规则已经核验，业务确认允许客户按要求退回商品。"
+        - from: "APPLIED"
+          to: "REJECTED"
+          trigger: "RETURN_INELIGIBILITY_CONFIRMED"
+          allowed_tools: []
+          guard_conditions:
+            - "已有证据确认不满足退货条件，记录拒绝依据。"
+        - from: "APPROVED"
+          to: "ITEM_SHIPPED"
+          trigger: "RETURN_SHIPMENT_CONFIRMED"
+          allowed_tools: []
+          guard_conditions:
+            - "存在与本售后单一致的退回商品实际寄出凭证。"
+        - from: "ITEM_SHIPPED"
+          to: "WAREHOUSE_RECEIVED"
+          trigger: "WAREHOUSE_RECEIPT_CONFIRMED"
+          allowed_tools: []
+          guard_conditions:
+            - "仓库确认退回商品已实际入库，入库记录与售后单及原订单一致。"
+        - from: "WAREHOUSE_RECEIVED"
+          to: "STATUS_PENDING_APPROVAL"
+          trigger: "HIGH_VALUE_REFUND_REQUIRES_APPROVAL"
+          allowed_tools: []
+          guard_conditions:
+            - "已确认入库及适用退款资格，退款金额未超过可退余额，refund_amount_cents >= 100000。"
+        - from: "WAREHOUSE_RECEIVED"
+          to: "REFUND_AUTHORIZED"
+          trigger: "STANDARD_REFUND_AUTHORIZED"
+          allowed_tools: []
+          guard_conditions:
+            - "已确认入库及适用退款资格，0 <= refund_amount_cents < 100000，金额不超过可退余额，既有有权售后流程已确认退款授权。"
+        - from: "WAREHOUSE_RECEIVED"
+          to: "REJECTED"
+          trigger: "REFUND_INELIGIBILITY_CONFIRMED"
+          allowed_tools: []
+          guard_conditions:
+            - "入库复核已确认商品或订单不满足退款条件，有明确拒绝依据。"
+        - from: "STATUS_PENDING_APPROVAL"
+          to: "REFUND_AUTHORIZED"
+          trigger: "FINANCE_APPROVAL_GRANTED"
+          allowed_tools: ["approve_high_value_refund"]
+          approver_role_code: "FINANCE_APPROVER"
+          requires_certified_employee_id: true
+          guard_conditions:
+            - "DG-001 的持证 FINANCE_APPROVER 作出同意签批，服务端核验角色、员工工号、审批凭据与本售后单、订单和金额一致。"
+            - "已确认入库，退款金额与可退余额仍满足业务约束。AI_AGENT 无权触发该签批。"
+        - from: "STATUS_PENDING_APPROVAL"
+          to: "REJECTED"
+          trigger: "FINANCE_APPROVAL_DENIED"
+          allowed_tools: []
+          approver_role_code: "FINANCE_APPROVER"
+          requires_certified_employee_id: true
+          guard_conditions:
+            - "DG-001 的持证 FINANCE_APPROVER 作出拒绝签批，关联证据与本售后单一致。AI_AGENT 无权触发该签批。"
+        - from: "REFUND_AUTHORIZED"
+          to: "REFUNDED"
+          trigger: "REFUND_PAYMENT_CONFIRMED"
+          allowed_tools: []
+          guard_conditions:
+            - "可信支付方已确认退款成功，回执关联同一售后单与已授权金额。金额、订单或审批凭证不一致时转人工复核。"
+            - "按同一退款业务标识去重，重复回执不产生第二次退款。"
+  - name: "ServiceTicket"
+    description: "客服工单聚合根，记录咨询类型、人工交接和复核处理结果，可关联订单和售后单。"
+    root_entity_id: "ticket_id"
+    invariants:
+      - "工单必须关联客户。填写订单或售后单 ID 时，关联对象须属于同一客户，两项同时存在时售后单须归属该订单。"
+      - "处理摘要只保留交接与复核所需信息，手机号等个人信息须脱敏。"
+      - "工单处理结论不授予退款审批权限，售后审批仍遵循对应决策闸口。"
+    scalar_references:
+      customer_id: "string"
+      order_id: "string?"
+      after_sales_id: "string?"
+    attributes:
+      ticket_type: "string"
+      ticket_status: "string"
+      created_at: "string"
+      resolution_summary: "string?"

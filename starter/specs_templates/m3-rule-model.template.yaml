@@ -1,0 +1,14 @@
+# Day 2 空白交付模板：必须使用纯只读可计算逻辑，严禁出现"视情况而定"
+rules:
+  - rule_id: "R001"
+    rule_name: "退货申请签收时限守卫"
+    rule_type: "zero_side_effect_function"
+    evaluation_target: "after_sales_eligibility"
+    source_document: "企业售后服务白皮书2026_Q1版第3.1条"
+    input_parameters:
+      sign_for_timestamp: "timestamp"
+      apply_timestamp: "timestamp"
+    logic_expression: "[填写：如 apply_timestamp - sign_for_timestamp <= 7 * 24 * 3600]"
+    failure_action: "REJECT_AND_EXPLAIN_POLICY"
+    reason_code: "RULE_OVERDUE_7D"
+  # TODO(Day2): 补充 R002（特殊类目）、R003（已使用商品）、R004（超期禁自动通过）、R005（大额退款审批）

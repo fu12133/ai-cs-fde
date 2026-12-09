@@ -1,0 +1,68 @@
+# 规则返回 true 表示通过。返回 false 时，调用方按 reason_code 和 failure_action 处理。
+# 规则本身只计算，不修改业务状态。输入的类型、必需字段和取值范围由调用方先校验。
+# R001、R004 使用统一时间基准的秒级时间戳。未签收、时间戳缺失或申请早于签收时，
+# 调用方按输入异常处理，不进入规则计算，也不使用超期 reason_code。
+rules:
+  - rule_id: "R001"
+    rule_name: "退货申请签收时限守卫"
+    rule_type: "zero_side_effect_function"
+    evaluation_target: "after_sales_eligibility"
+    source_document: "企业售后服务白皮书2026_Q1版第3.1条"
+    input_parameters:
+      sign_for_timestamp: "timestamp"
+      apply_timestamp: "timestamp"
+    logic_expression: "0 <= (apply_timestamp - sign_for_timestamp) <= 7 * 24 * 3600"
+    failure_action: "REJECT_AND_EXPLAIN_POLICY"
+    reason_code: "RULE_OVERDUE_7D"
+
+  - rule_id: "R002"
+    rule_name: "特殊类目无理由退货限制"
+    rule_type: "zero_side_effect_function"
+    evaluation_target: "after_sales_eligibility"
+    source_document: "企业售后服务白皮书2026_Q1版第3.2条"
+    input_parameters:
+      is_customized: "boolean"
+      is_perishable: "boolean"
+      category_id: "string"
+    # 类目缺失时保留空值，调用方暂停依赖类目的自动判定。质量或破损申诉交售后专席。
+    logic_expression: 'not (is_customized or is_perishable or category_id in ("CAT_FRESH", "CAT_UNDERWEAR"))'
+    failure_action: "REJECT_AND_EXPLAIN_POLICY"
+    reason_code: "RULE_EXCLUDED_RETURN_CATEGORY"
+
+  - rule_id: "R003"
+    rule_name: "已使用商品人工审核"
+    rule_type: "zero_side_effect_function"
+    evaluation_target: "after_sales_eligibility"
+    source_document: "企业售后服务白皮书2026_Q1版第3.3条"
+    input_parameters:
+      is_used: "boolean"
+    # 未通过时，由调用方创建人工审核工单，交售后专员核验照片和折旧标准。
+    logic_expression: "not is_used"
+    failure_action: "TRANSFER_TO_HUMAN_SPECIALIST"
+    reason_code: "RULE_USED_ITEM_REVIEW_REQUIRED"
+
+  - rule_id: "R004"
+    rule_name: "超期禁止自动创建退货单"
+    rule_type: "zero_side_effect_function"
+    evaluation_target: "auto_return_creation"
+    source_document: "企业售后服务白皮书2026_Q1版第3.1条"
+    input_parameters:
+      sign_for_timestamp: "timestamp"
+      apply_timestamp: "timestamp"
+    # 自动建单入口复核时限。超期请求由调用方拒绝自动建单，申诉或质量问题可转人工。
+    logic_expression: "not ((apply_timestamp - sign_for_timestamp) > 7 * 24 * 3600)"
+    failure_action: "REJECT_AND_EXPLAIN_POLICY"
+    reason_code: "RULE_AUTO_RETURN_OVERDUE"
+
+  - rule_id: "R005"
+    rule_name: "大额退款人工审批"
+    rule_type: "zero_side_effect_function"
+    evaluation_target: "refund_approval"
+    source_document: "企业售后服务白皮书2026_Q1版第3.4条"
+    input_parameters:
+      refund_amount_cents: "integer"
+    # 输入为非负整数分。未通过时拦截自动放行，按状态机进入 STATUS_PENDING_APPROVAL，
+    # 由有资质的 FINANCE_APPROVER 签批。通过本规则后，仍需核验其他退款前置条件。
+    logic_expression: "refund_amount_cents < 100000"
+    failure_action: "REQUIRE_HUMAN_APPROVAL"
+    reason_code: "RULE_HIGH_VALUE_REFUND_APPROVAL_REQUIRED"

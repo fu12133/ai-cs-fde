@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FDE M2 Atomic Behavior & SyncTriggers Model",
+  "type": "object",
+  "required": ["behaviors"],
+  "properties": {
+    "behaviors": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["tool_name", "data_link", "target_aggregate", "operation_type", "backend_guards", "audit_fields"],
+        "properties": {
+          "tool_name": { "type": "string" },
+          "data_link": { "type": "string", "enum": ["rag_knowledge", "business_api_read", "controlled_write", "workflow_handoff"] },
+          "target_aggregate": { "type": "string" },
+          "operation_type": { "type": "string", "enum": ["read", "single_aggregate_atomic_write", "handoff"] },
+          "backend_guards": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "sync_triggers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["event", "target_system", "action"],
+              "properties": {
+                "event": { "type": "string" },
+                "target_system": { "type": "string" },
+                "action": { "type": "string" }
+              }
+            }
+          },
+          "audit_fields": {
+            "type": "array",
+            "minItems": 3,
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}
