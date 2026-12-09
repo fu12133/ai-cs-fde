@@ -157,6 +157,58 @@
 - **配置核验**　确认 `.env` 和 `.venv/` 被 Git 忽略，`.env` 使用 `LLM_MODE=mock` 且 `OPENAI_API_KEY` 为空。工程文件扫描未发现常见凭据格式。
 - **验收结果**　项目虚拟环境执行 `check_day3_deliverables.py --project-dir . --step smoke`，`[PASS] DAY3_STEP0_SMOKE`，`3 passed in 0.07s`，`1 / 1` 项通过。`--step arch` 为 `[FAIL] M5_ARCH_AND_TECH_ADR`，`0 / 1` 项通过，缺 `prompt_and_context_design.md` 和 `tool_specs.md`。`gate_check.py --gate 3 --specs-dir ./student-project/specs` 返回 `PASS`，`errors: []`。
 
+## Task #[21] · Day 3 全量开发与测试计划（2026-12-09）
+
+- **用户指令与边界**　先报 Plan，确认后只写架构计划、测试计划与本协作记录。业务代码、样本、冻结规格、测试与验收脚本保持只读。
+- **依据与交付**　指定路径未找到 `implementation_plan.md` 空白模板和 `tool_specs.md`。根据功能需求、架构、数据库设计与 Starter 开发规范新建两份文档。交付五阶段 15 项任务与 L0–L3、Live、7 项安全审计的执行矩阵。T6 参数、角色、结果映射和审计字段待工具契约复核。
+- **实际核验**　项目虚拟环境运行 `tools/check_day3_deliverables.py --project-dir . --step plan`，退出码 `0`。`[PASS] M6_ORTHOGONAL_DEV_PLAN: implementation_plan.md 已按 T1–T8 正交拆解并映射对应机器验收测试`，`汇总结果: 1 / 1 项通过`。结构复核确认 15 项任务均具备七项必填内容、24 个 L3 用例编号唯一、无待填写占位。各实现阶段及测试套件待执行。
+
+## Task #[22] · Day 3 四条验收命令复跑（2026-12-09）
+
+- **范围**　按用户指定顺序执行四条验收命令，使用工程根目录的 Windows 项目虚拟环境。
+- **实际核验**　`--step smoke` 为 `[PASS] DAY3_STEP0_SMOKE`，`3 passed in 0.05s`，退出码 `0`。`--step arch` 为 `[FAIL] M5_ARCH_AND_TECH_ADR`，缺 `prompt_and_context_design.md` 和 `tool_specs.md`，退出码 `1`。`--step plan` 为 `[PASS] M6_ORTHOGONAL_DEV_PLAN`，`1 / 1` 项通过，退出码 `0`。Gate 3 返回 `PASS`、`rework_target: null`、`errors: []`，退出码 `0`。
+
+## Task #[23] · T1 补充单测（2026-12-09）
+
+- **范围**　只读 `starter/src/agent/prompts.py` 和官方 T1 用例。按用户指定路径新增 `starter/tests/test_custom_t1_prompts.py`，验证占位符渲染、七个标准工具、必填字符串参数与内部工单工具隔离。官方测试和 T1 实现保持原样。
+- **实际核验**　从工程根目录运行 `.\.venv\Scripts\pytest.exe starter/tests/test_custom_t1_prompts.py -v`，收集 11 项，结果 `10 failed, 1 passed in 0.13s`，退出码 `1`。当前 `SYSTEM_PROMPT_TEMPLATE` 为空字符串，`TOOL_SCHEMAS` 为空列表。通过项为内部工单工具未声明，其余渲染和 Schema 用例在实现后复跑。
+
+## Task #[24] · 补入 Day 3 两份架构参考文档（2026-12-09）
+
+- **范围**　按用户指定的 Day 3 归档路径，从 `参考成果样本_Day3完成态/student-project/04_architecture/` 原样复制 `prompt_and_context_design.md` 和 `tool_specs.md` 至工程同名目录。两份目标此前均缺失，源和目标的 SHA-256 一致。
+- **实际核验**　项目虚拟环境运行 `tools/check_day3_deliverables.py --project-dir . --step arch`，`[PASS] M5_ARCH_AND_TECH_ADR`，`1 / 1` 项通过，退出码 `0`。
+- **契约差异**　归档工具表把 `DG-001` 列在 `create_return_request` 一行，项目功能需求将门槛放在后续退款阶段。保留参考文档原文并登记差异，待业务工具实现前复核。
+
+## Task #[25] · T1 官方验收与 Mock 单测复跑（2026-12-09）
+
+- **范围**　用项目 Windows 虚拟环境执行根目录的 `--step t1`，再从 `starter/` 以 `LLM_MODE=mock` 执行 `pytest tests/test_tech_foundation.py -k test_t1 -v`。
+- **实际核验**　`[FAIL] LAYER2_T1_PROMPTS`，`0 / 1` 项通过，退出码 `1`。官方 pytest 为 `1 failed, 3 deselected in 0.05s`，退出码 `1`。首条断言报告 `SYSTEM_PROMPT_TEMPLATE` 去除首尾空白后长度为 `0`，要求至少 `40`。
+
+## Task #[26] · T2 版本化检索验收（2026-12-09）
+
+- **实施边界**　经确认只实现 `starter/src/rag/retriever.py`。检索先筛选文档前缀与版本状态，再执行 bigram 和词频评分。内存探针观察到前缀或版本不符合的片段均未传给评分函数。
+- **实际核验**　根目录运行 `tools/check_day3_deliverables.py --project-dir . --step t2`，`[PASS] LAYER2_T2_VERSIONED_RAG`，`1 / 1` 项通过。`starter/` 中以 `LLM_MODE=mock` 运行 `pytest tests/test_tech_foundation.py -k test_t2 -v`，`1 passed, 3 deselected in 0.04s`。两条命令退出码均为 `0`。
+
+## Task #[27] · T4 安全护栏补充单测（2026-12-10）
+
+- **范围**　只读现有 `access_control.py` 和官方 T4 用例。新增 `starter/tests/test_custom_t4_security.py`，逐项验证英文注入短语、连续明文手机号及带订单号和脱敏尾号的合法回复。
+- **实际核验**　项目虚拟环境执行 `pytest starter/tests/test_custom_t4_security.py -v`，结果为 `1 failed, 8 passed in 0.08s`，退出码 `1`。唯一失败为 `detect_injection('system override')` 返回 `None`。实现文件和官方测试保持原样。
+
+## Task #[28] · T4 与官方技术底座整套复跑（2026-12-10）
+
+- **范围**　按用户指定运行 `--step t4`，再从 `starter/` 以 `LLM_MODE=mock` 运行完整官方 `pytest tests/test_tech_foundation.py -v`。
+- **实际核验**　`[PASS] LAYER2_T4_SECURITY`，`1 / 1` 项通过。官方 T1–T4 用例结果为 `4 passed in 0.04s`。两条命令退出码均为 `0`。补充 T4 的 `system override` 结果见上一条协作记录。
+
+## Task #[29] · T4 英文注入匹配与 Day 3 全量验收（2026-12-10）
+
+- **范围**　架构与实施计划验收分别通过后，按确认的单任务 Plan 在 `starter/src/security/access_control.py` 增加不区分大小写的 `system override` 短语匹配，沿用返回模式字符串的接口。课程测试、数据、`core/` 与 Day 4 实现只读。
+- **实际核验**　项目虚拟环境以 `LLM_MODE=mock` 运行 T4 补充单测，`9 passed in 0.02s`。`tools/check_day3_deliverables.py --project-dir . --step all` 为 `8 / 8` 项通过。`tools/gate_check.py --gate 3 --specs-dir ./student-project/specs` 返回 `PASS`、`rework_target: null`、`errors: []`。三条命令退出码均为 `0`，架构交付文档未检出待填写占位符。
+
+## Task #[30] · Day 3 封板提交前复核（2026-12-10）
+
+- **范围**　按用户指定目录暂存 Day 3 交付，使用指定提交信息及 `day3-foundation-green` 标签封板。
+- **实际核验**　项目虚拟环境在工程根目录运行 `tools/check_day3_deliverables.py --project-dir . --step all`，`8 / 8` 项通过。另运行 `tools/gate_check.py --gate 3 --specs-dir ./student-project/specs`，返回 `PASS`、`rework_target: null`、`errors: []`。两条命令退出码均为 `0`。
+
 ## 后续任务模板
 
 - **任务编号和名称**
